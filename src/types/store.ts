@@ -1,25 +1,21 @@
 export type CategoryFilter =
   | 'All'
-  | 'Makeup'
   | 'Skincare'
+  | 'Sun Protection'
   | 'Haircare'
-  | 'Bath & Body'
-  | 'Fragrance'
-  | 'Natural'
-  | 'Wellness'
-  | 'Mom & Baby'
-  | "Men's Store";
+  | 'Body Care'
+  | 'Personal Hygiene';
 
 export type ProductDepartment = Exclude<CategoryFilter, 'All'>;
 
 export type CollectionFilter =
   | 'All'
-  | 'Signature Edit'
-  | 'Nykaa Luxe'
-  | 'Ayurvedic & Botanical'
-  | 'Lip & Eye Studio'
-  | 'Top Rated 4.5+'
-  | 'Under ₹399';
+  | 'Flagship Essentials'
+  | 'Oily & Acne-Prone'
+  | 'Dry & Barrier Repair'
+  | 'Sensitive & Calming'
+  | 'Glow & Tone Care'
+  | 'Hair & Body Rituals';
 
 export type SortOption =
   | 'featured'
@@ -28,6 +24,8 @@ export type SortOption =
   | 'price-asc'
   | 'price-desc'
   | 'discount';
+
+export type LibraryTab = 'ingredients' | 'routines' | 'safety';
 
 export interface ProductVariant {
   id: string;
@@ -47,6 +45,7 @@ export interface ProductReview {
 
 export interface Product {
   id: string;
+  docId: string;
   slug: string;
   name: string;
   brand: string;
@@ -62,15 +61,54 @@ export interface Product {
   imageFit?: 'cover' | 'contain';
   tagline: string;
   description: string;
+  texture?: string;
+  suitableTypes: string;
+  skinTags: string[];
   keyActives: string[];
   ingredients?: string;
   howToUse: string;
+  precautions: string;
   volumeOrWeight: string;
   countryOfOrigin?: string;
   stockNote?: string;
-  productUrl?: string;
   variants: ProductVariant[];
   reviews: ProductReview[];
+}
+
+export interface IngredientEntry {
+  id: string;
+  name: string;
+  category: string;
+  primaryFunctions: string;
+  suitableTypes: string;
+  recommendedConcentration?: string;
+  howToUse: string;
+  precautions: string;
+}
+
+export interface RoutineEntry {
+  id: string;
+  title: string;
+  category: string;
+  guidance: string;
+  steps: string[];
+  tipOrFrequency: string;
+}
+
+export interface SafetyEntry {
+  id: string;
+  title: string;
+  category: string;
+  guidance: string;
+  bulletPoints: string[];
+  importantNote: string;
+}
+
+export interface BeautyKnowledgeBase {
+  products: Product[];
+  ingredients: IngredientEntry[];
+  routines: RoutineEntry[];
+  safetyGuides: SafetyEntry[];
 }
 
 export interface CartItem {

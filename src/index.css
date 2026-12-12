@@ -3,8 +3,8 @@
 @theme {
   --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --color-nykaa: #D91464;
-  --color-nykaa-hover: #B50F52;
+  --color-accent: #D91464;
+  --color-accent-hover: #B50F52;
   --color-canvas: #FAF8F7;
   --color-surface: #F3EFEF;
   --color-ink: #181416;

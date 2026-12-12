@@ -11,6 +11,7 @@ interface ProductDetailModalProps {
   onToggleWishlist: (productId: string) => void;
   onAddToBag: (product: Product, variantId: string, variantLabel: string, quantity: number) => void;
   onAddReview: (productId: string, review: ProductReview) => void;
+  onSearchIngredient?: (ingredientName: string) => void;
 }
 
 export function ProductDetailModal({
@@ -21,10 +22,10 @@ export function ProductDetailModal({
   onToggleWishlist,
   onAddToBag,
   onAddReview,
+  onSearchIngredient,
 }: ProductDetailModalProps) {
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+  const [imgFailed, setImgFailed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'details' | 'reviews'>('details');
   const [addedFeedback, setAddedFeedback] = useState(false);
@@ -39,8 +40,7 @@ export function ProductDetailModal({
   useEffect(() => {
     if (product) {
       setSelectedVariantId(initialVariantId || product.variants[0].id);
-      setActiveImageIdx(0);
-      setFailedImages({});
+      setImgFailed(false);
       setQuantity(1);
       setActiveTab('details');
       setAddedFeedback(false);
@@ -58,20 +58,6 @@ export function ProductDetailModal({
   }, [product, onClose]);
 
   if (!product) return null;
-
-  const galleryImages =
-    product.images && product.images.length > 0
-      ? product.images
-      : product.image
-        ? [product.image]
-        : [];
-
-  const activeImageUrl =
-    !failedImages[activeImageIdx] && galleryImages[activeImageIdx]
-      ? galleryImages[activeImageIdx]
-      : '';
-
-  const isPackshot = product.imageFit === 'contain';
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
@@ -95,7 +81,7 @@ export function ProductDetailModal({
       author: reviewerName.trim(),
       city: reviewerCity.trim() || 'India',
       rating: reviewerRating,
-      date: 'November 2026',
+      date: 'December 2026',
       shadeOrVariant: selectedVariant.label,
       comment: reviewerComment.trim(),
     };
@@ -131,72 +117,54 @@ export function ProductDetailModal({
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Sticky Gallery Column */}
           <div className="lg:col-span-6 p-5 sm:p-8 lg:sticky lg:top-0 lg:self-start">
-            <div
-              className={`aspect-[4/3] w-full rounded-xl overflow-hidden border border-[#E8E1E2] ${
-                isPackshot ? 'bg-white' : 'bg-[#F3EFEF]'
-              }`}
-            >
-              {activeImageUrl ? (
+            <div className="aspect-[4/3] w-full rounded-xl overflow-hidden border border-[#E8E1E2] bg-[#F3EFEF]">
+              {!imgFailed && product.image ? (
                 <img
-                  src={activeImageUrl}
-                  alt={`${product.brand} ${product.name}`}
+                  src={product.image}
+                  alt={`${product.name} — ${product.subCategory}`}
                   referrerPolicy="no-referrer"
-                  onError={() =>
-                    setFailedImages((prev) => ({ ...prev, [activeImageIdx]: true }))
-                  }
-                  className={`w-full h-full ${
-                    isPackshot ? 'object-contain p-6' : 'object-cover'
-                  }`}
+                  onError={() => setImgFailed(true)}
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#F7F3F3] to-[#ECE5E6]">
                   <Sparkles className="w-8 h-8 text-[#D91464] mb-2" aria-hidden="true" />
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#5E5458]">
-                    {product.brand}
+                    {product.subCategory}
                   </p>
                   <p className="text-base font-medium text-[#181416] mt-1">{product.name}</p>
                 </div>
               )}
             </div>
 
-            {/* Thumbnail strip when CSV provides multiple product angles */}
-            {galleryImages.length > 1 && (
-              <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-                {galleryImages.map((imgUrl, idx) => {
-                  if (failedImages[idx]) return null;
-                  const active = idx === activeImageIdx;
-                  return (
-                    <button
-                      key={`${imgUrl}-${idx}`}
-                      type="button"
-                      onClick={() => setActiveImageIdx(idx)}
-                      aria-label={`View image ${idx + 1}`}
-                      aria-pressed={active}
-                      className={`w-16 h-16 rounded-lg overflow-hidden bg-white border shrink-0 transition-colors p-1 ${
-                        active
-                          ? 'border-[#181416] ring-1 ring-[#181416]'
-                          : 'border-[#E8E1E2] hover:border-[#D91464]'
-                      }`}
-                    >
-                      <img
-                        src={imgUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [idx]: true }))
-                        }
-                        className="w-full h-full object-contain"
-                      />
-                    </button>
-                  );
-                })}
+            {/* Structured Formulation Snapshot */}
+            <div className="mt-4 divide-y divide-[#E8E1E2] bg-white rounded-xl border border-[#E8E1E2] px-4">
+              <div className="py-3 flex items-baseline justify-between gap-4 text-xs">
+                <span className="font-semibold uppercase tracking-wider text-[#5E5458] shrink-0">
+                  Suitable For
+                </span>
+                <span className="text-[#181416] text-right">{product.suitableTypes}</span>
               </div>
-            )}
+              {product.texture && (
+                <div className="py-3 flex items-baseline justify-between gap-4 text-xs">
+                  <span className="font-semibold uppercase tracking-wider text-[#5E5458] shrink-0">
+                    Texture
+                  </span>
+                  <span className="text-[#181416] text-right">{product.texture}</span>
+                </div>
+              )}
+              <div className="py-3 flex items-baseline justify-between gap-4 text-xs tabular-nums">
+                <span className="font-semibold uppercase tracking-wider text-[#5E5458] shrink-0">
+                  Reference ID
+                </span>
+                <span className="text-[#181416] font-medium">{product.docId}</span>
+              </div>
+            </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-[#5E5458]">
               <div className="flex items-center gap-2 p-3 rounded-lg bg-white border border-[#E8E1E2]">
                 <ShieldCheck className="w-4 h-4 text-[#D91464] shrink-0" aria-hidden="true" />
-                <span>100% Authentic · Batch Verified</span>
+                <span>Patch-Test Recommended</span>
               </div>
               <div className="flex items-center gap-2 p-3 rounded-lg bg-white border border-[#E8E1E2]">
                 <Truck className="w-4 h-4 text-[#D91464] shrink-0" aria-hidden="true" />
@@ -208,7 +176,7 @@ export function ProductDetailModal({
           {/* Contiguous Purchase Module */}
           <div className="lg:col-span-6 p-5 sm:p-8 lg:pl-2 flex flex-col">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5E5458]">
-              {product.category} · {product.subCategory} · {product.brand}
+              {product.category} · {product.subCategory} · {product.docId}
             </p>
 
             <h2
@@ -220,28 +188,22 @@ export function ProductDetailModal({
 
             {product.collections.length > 0 && (
               <p className="mt-2 text-xs text-[#D91464] font-medium">
-                Collections: {product.collections.join(' · ')}
+                Edits: {product.collections.join(' · ')}
               </p>
             )}
 
             <div className="mt-3 flex items-center gap-2 text-sm text-[#5E5458] tabular-nums">
-              {product.rating > 0 ? (
-                <>
-                  <div className="flex items-center gap-1 text-[#181416] font-semibold">
-                    <Star className="w-4 h-4 fill-[#181416] text-[#181416]" aria-hidden="true" />
-                    <span>{product.rating.toFixed(1)}</span>
-                  </div>
-                  <span aria-hidden="true">·</span>
-                </>
-              ) : null}
+              <div className="flex items-center gap-1 text-[#181416] font-semibold">
+                <Star className="w-4 h-4 fill-[#181416] text-[#181416]" aria-hidden="true" />
+                <span>{product.rating.toFixed(1)}</span>
+              </div>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => setActiveTab('reviews')}
                 className="underline underline-offset-4 hover:text-[#D91464] transition-colors"
               >
-                {product.reviewCount > 0
-                  ? `${product.reviewCount.toLocaleString('en-IN')} verified ratings & reviews`
-                  : 'Be the first to write a review'}
+                {product.reviewCount.toLocaleString('en-IN')} verified ratings & reviews
               </button>
             </div>
 
@@ -262,11 +224,11 @@ export function ProductDetailModal({
               <span className="text-xs text-[#5E5458] ml-auto">Incl. of all taxes</span>
             </div>
 
-            {/* Shade / Size Variant Selector */}
+            {/* Pack Size Selector */}
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs mb-2.5">
                 <span className="font-semibold uppercase tracking-wider text-[#5E5458]">
-                  Selected Option
+                  Pack Size
                 </span>
                 <span className="font-medium text-[#181416]">{selectedVariant.label}</span>
               </div>
@@ -286,13 +248,6 @@ export function ProductDetailModal({
                           : 'border-[#E8E1E2] bg-[#F3EFEF]/60 text-[#5E5458] hover:border-[#181416]/40 hover:text-[#181416]'
                       }`}
                     >
-                      {variant.colorHex && (
-                        <span
-                          aria-hidden="true"
-                          className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
-                          style={{ backgroundColor: variant.colorHex }}
-                        />
-                      )}
                       <span>{variant.label}</span>
                     </button>
                   );
@@ -328,9 +283,7 @@ export function ProductDetailModal({
                 type="button"
                 onClick={handleAdd}
                 className={`flex-1 min-w-[180px] h-11 px-6 rounded-lg text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors duration-150 whitespace-nowrap ${
-                  addedFeedback
-                    ? 'bg-[#181416]'
-                    : 'bg-[#D91464] hover:bg-[#B50F52]'
+                  addedFeedback ? 'bg-[#181416]' : 'bg-[#D91464] hover:bg-[#B50F52]'
                 }`}
               >
                 {addedFeedback ? (
@@ -372,7 +325,7 @@ export function ProductDetailModal({
                       : 'text-[#5E5458] hover:text-[#181416]'
                   }`}
                 >
-                  Formulation & Ritual
+                  Formulation & Usage
                 </button>
                 <button
                   type="button"
@@ -389,50 +342,59 @@ export function ProductDetailModal({
 
               {activeTab === 'details' ? (
                 <div className="space-y-4 text-sm text-[#5E5458] leading-relaxed">
-                  <p className="text-[#181416]">{product.description}</p>
-
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181416] mb-1.5">
-                      Key Actives & Highlights
+                      Benefits
                     </h4>
-                    <p className="text-sm text-[#5E5458]">
-                      {product.keyActives.join(' · ')}
-                    </p>
+                    <p className="text-[#181416]">{product.tagline}</p>
                   </div>
 
-                  {product.ingredients && (
-                    <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181416] mb-1.5">
-                        Full Ingredients
-                      </h4>
-                      <p className="text-xs text-[#5E5458] leading-relaxed">
-                        {product.ingredients.slice(0, 480)}
-                        {product.ingredients.length > 480 ? '…' : ''}
-                      </p>
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181416] mb-1.5">
+                      Key Ingredients
+                    </h4>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      {product.keyActives.map((active, idx) => (
+                        <span key={`${active}-${idx}`} className="inline-flex items-center gap-2">
+                          {onSearchIngredient ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSearchIngredient(active.replace(/\s*\([^)]*\)/g, '').trim());
+                                onClose();
+                              }}
+                              className="text-[#181416] underline decoration-[#D91464]/40 underline-offset-4 hover:text-[#D91464] transition-colors"
+                            >
+                              {active}
+                            </button>
+                          ) : (
+                            <span className="text-[#181416]">{active}</span>
+                          )}
+                          {idx < product.keyActives.length - 1 && (
+                            <span aria-hidden="true" className="text-[#5E5458]">
+                              ·
+                            </span>
+                          )}
+                        </span>
+                      ))}
                     </div>
-                  )}
+                  </div>
 
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181416] mb-1.5">
-                      Application Ritual
+                      How to Use
                     </h4>
                     <p className="text-sm text-[#5E5458]">{product.howToUse}</p>
                   </div>
 
-                  {(product.volumeOrWeight !== 'Standard Pack' || product.countryOfOrigin) && (
-                    <p className="text-xs text-[#5E5458] pt-2 border-t border-[#E8E1E2]">
-                      {[
-                        product.volumeOrWeight !== 'Standard Pack'
-                          ? `Net Pack: ${product.volumeOrWeight}`
-                          : null,
-                        product.countryOfOrigin
-                          ? `Origin: ${product.countryOfOrigin}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+                  <div className="pt-3 border-t border-[#E8E1E2]">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181416] mb-1.5">
+                      Precautions & Safety
+                    </h4>
+                    <p className="text-xs text-[#5E5458] leading-relaxed">
+                      {product.precautions}
                     </p>
-                  )}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -453,7 +415,7 @@ export function ProductDetailModal({
                           </div>
                           {rev.shadeOrVariant && (
                             <p className="text-[11px] text-[#5E5458]">
-                              Variant: {rev.shadeOrVariant}
+                              Pack: {rev.shadeOrVariant}
                             </p>
                           )}
                           <p className="text-sm text-[#181416] leading-relaxed">
@@ -464,9 +426,9 @@ export function ProductDetailModal({
                     </div>
                   ) : (
                     <div className="p-4 rounded-xl bg-white border border-[#E8E1E2] text-sm text-[#5E5458]">
-                      {product.reviewCount > 0
-                        ? `Rated ${product.rating.toFixed(1)}★ across ${product.reviewCount.toLocaleString('en-IN')} verified Nykaa shoppers. Add your own note below.`
-                        : 'No written notes yet. Share your experience with this formulation below.'}
+                      Rated {product.rating.toFixed(1)}★ across{' '}
+                      {product.reviewCount.toLocaleString('en-IN')} verified shoppers. Add your own
+                      review note below.
                     </div>
                   )}
 
@@ -526,7 +488,7 @@ export function ProductDetailModal({
                       rows={2}
                       value={reviewerComment}
                       onChange={(e) => setReviewerComment(e.target.value)}
-                      placeholder="Share how this formulation wore or performed on your skin..."
+                      placeholder="Share how this formulation performed on your skin or hair..."
                       className="w-full px-3 py-2 text-sm bg-[#FAF8F7] border border-[#E8E1E2] rounded-lg focus:outline-none focus:border-[#D91464]"
                     />
 

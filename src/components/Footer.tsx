@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { CURATED_COLLECTIONS, DEPARTMENTS } from '../data/catalog';
-import { CategoryFilter, CollectionFilter } from '../types/store';
+import { CategoryFilter, CollectionFilter, LibraryTab } from '../types/store';
 
 interface FooterProps {
   onSelectCategory: (cat: CategoryFilter) => void;
   onSelectCollection: (col: CollectionFilter) => void;
+  onOpenLibrary: (tab: LibraryTab) => void;
   onOpenBag: () => void;
 }
 
-export function Footer({ onSelectCategory, onSelectCollection, onOpenBag }: FooterProps) {
+export function Footer({
+  onSelectCategory,
+  onSelectCollection,
+  onOpenLibrary,
+  onOpenBag,
+}: FooterProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -19,21 +25,26 @@ export function Footer({ onSelectCategory, onSelectCollection, onOpenBag }: Foot
     setEmail('');
   };
 
-  const scrollToCollection = () => {
-    const el = document.getElementById('collection');
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleJumpCategory = (category: CategoryFilter) => {
     onSelectCollection('All');
     onSelectCategory(category);
-    scrollToCollection();
+    scrollToSection('collection');
   };
 
   const handleJumpCollection = (collection: CollectionFilter) => {
     onSelectCategory('All');
     onSelectCollection(collection);
-    scrollToCollection();
+    scrollToSection('collection');
+  };
+
+  const handleJumpLibrary = (tab: LibraryTab) => {
+    onOpenLibrary(tab);
+    scrollToSection('library');
   };
 
   const footerDepartments = DEPARTMENTS.filter((d) => d !== 'All');
@@ -45,35 +56,71 @@ export function Footer({ onSelectCategory, onSelectCollection, onOpenBag }: Foot
           {/* Brand Summary */}
           <div className="md:col-span-4 space-y-4">
             <span className="font-editorial text-2xl font-bold tracking-tight text-white">
-              NYKAA
+              ORÉA
             </span>
             <p className="text-sm text-white/70 leading-relaxed max-w-sm">
-              India’s premier curated beauty destination for clinical skincare, high-pigment
-              cosmetics, Ayurvedic botanicals, prestige Nykaa Luxe, haircare, and fine perfumery.
+              Ingredient-first skincare, broad-spectrum sun protection, scalp-balanced haircare,
+              and gentle body & hygiene formulations backed by clear routine and safety education.
             </p>
             <p className="text-xs text-white/50">
-              Mumbai · Bengaluru · New Delhi · 18 Express Cities
+              Cosmetic Care Storefront · Non-Medical Skincare & Haircare Guidance
             </p>
           </div>
 
-          {/* Departments */}
-          <div className="md:col-span-3 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
-              Departments
-            </h3>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-white/80">
-              {footerDepartments.map((cat) => (
-                <li key={cat}>
+          {/* Departments & Care Library */}
+          <div className="md:col-span-3 space-y-5">
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+                Departments
+              </h3>
+              <ul className="space-y-2 text-sm text-white/80">
+                {footerDepartments.map((cat) => (
+                  <li key={cat}>
+                    <button
+                      type="button"
+                      onClick={() => handleJumpCategory(cat)}
+                      className="hover:text-[#D91464] transition-colors text-left"
+                    >
+                      {cat}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+                Care Library
+              </h3>
+              <ul className="space-y-2 text-sm text-white/80">
+                <li>
                   <button
                     type="button"
-                    onClick={() => handleJumpCategory(cat)}
+                    onClick={() => handleJumpLibrary('ingredients')}
                     className="hover:text-[#D91464] transition-colors text-left"
                   >
-                    {cat}
+                    Active Ingredients (100)
                   </button>
                 </li>
-              ))}
-            </ul>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpLibrary('routines')}
+                    className="hover:text-[#D91464] transition-colors text-left"
+                  >
+                    Routine Guides (50)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpLibrary('safety')}
+                    className="hover:text-[#D91464] transition-colors text-left"
+                  >
+                    Safety & Pairing (50)
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
 
           {/* Curated Collections */}
@@ -108,15 +155,15 @@ export function Footer({ onSelectCategory, onSelectCollection, onOpenBag }: Foot
           {/* Newsletter */}
           <div className="md:col-span-3 space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
-              The Beauty Dispatch
+              The Formulation Dispatch
             </h3>
             <p className="text-sm text-white/70">
-              Receive shade launch notes, dermatologist formulation guides, and seasonal edits.
+              Receive active pairing notes, seasonal barrier guides, and new formulation launches.
             </p>
 
             {subscribed ? (
               <p className="text-xs font-medium text-white bg-white/10 px-3.5 py-2.5 rounded-lg">
-                You are subscribed to The Beauty Dispatch.
+                You are subscribed to The Formulation Dispatch.
               </p>
             ) : (
               <form onSubmit={handleSubscribe} className="flex gap-2">
@@ -141,7 +188,7 @@ export function Footer({ onSelectCategory, onSelectCollection, onOpenBag }: Foot
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/50">
-          <p>© 2026 Nykaa Beauty Storefront. All products direct from authorized ateliers.</p>
+          <p>© 2026 Oréa Beauty & Personal Care Storefront.</p>
           <p>Prices inclusive of GST · Express & COD available across India</p>
         </div>
       </div>

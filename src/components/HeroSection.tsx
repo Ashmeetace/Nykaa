@@ -3,24 +3,26 @@ import { HERO_IMAGE } from '../data/catalog';
 
 interface HeroSectionProps {
   totalProducts: number;
-  totalBrands: number;
-  totalDepartments: number;
+  totalIngredients: number;
+  totalRoutines: number;
+  totalSafetyGuides: number;
   onExploreCollection: () => void;
-  onExploreLuxe: () => void;
+  onExploreLibrary: () => void;
 }
 
 export function HeroSection({
   totalProducts,
-  totalBrands,
-  totalDepartments,
+  totalIngredients,
+  totalRoutines,
+  totalSafetyGuides,
   onExploreCollection,
-  onExploreLuxe,
+  onExploreLibrary,
 }: HeroSectionProps) {
   const trustMetrics = [
-    { figure: `${totalProducts.toLocaleString('en-IN')}+`, label: 'Authentic Beauty Products' },
-    { figure: `${totalBrands.toLocaleString('en-IN')}+`, label: 'Global & Indian Brands' },
-    { figure: `${totalDepartments} Depts`, label: 'Makeup, Skin, Luxe & Wellness' },
-    { figure: '100%', label: 'Direct Brand Provenance' },
+    { figure: totalProducts.toLocaleString('en-IN'), label: 'Curated Formulations' },
+    { figure: totalIngredients.toLocaleString('en-IN'), label: 'Indexed Active Ingredients' },
+    { figure: totalRoutines.toLocaleString('en-IN'), label: 'Step-by-Step Routines' },
+    { figure: totalSafetyGuides.toLocaleString('en-IN'), label: 'Safety & Pairing Guides' },
   ];
 
   return (
@@ -30,7 +32,7 @@ export function HeroSection({
           {/* Editorial Copy Column */}
           <div className="lg:col-span-5 flex flex-col justify-center py-2 lg:py-6">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D91464] mb-4">
-              Complete Storefront · {totalDepartments} Departments · 6 Curated Edits
+              Skincare · Sun Protection · Haircare · Body & Hygiene
             </p>
             <h1
               className="font-editorial text-[#181416] font-semibold tracking-tight leading-[1.08] mb-5"
@@ -39,12 +41,13 @@ export function HeroSection({
                 textWrap: 'balance',
               }}
             >
-              Curated beauty, crafted for Indian skin and light.
+              Ingredient-first beauty, crafted for everyday rituals.
             </h1>
             <p className="text-base sm:text-[17px] leading-relaxed text-[#5E5458] max-w-xl mb-8">
-              Explore {totalProducts.toLocaleString('en-IN')} authentic formulations across Nykaa
-              Luxe icons, Ayurvedic botanicals, clinical skincare, fragrance, haircare, and everyday
-              makeup—sourced directly from authorized houses.
+              Shop {totalProducts.toLocaleString('en-IN')} dermatologist-informed cleansers,
+              serums, barrier moisturizers, SPF 50 sunscreens, haircare, and gentle hygiene
+              essentials—backed by {totalIngredients} active profiles, {totalRoutines} routines,
+              and {totalSafetyGuides} safety guides.
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -53,16 +56,16 @@ export function HeroSection({
                 onClick={onExploreCollection}
                 className="inline-flex items-center gap-2.5 px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-[#D91464] hover:bg-[#B50F52] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91464]"
               >
-                <span>Explore Full Catalog</span>
+                <span>Explore Formulations</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
               <button
                 type="button"
-                onClick={onExploreLuxe}
+                onClick={onExploreLibrary}
                 className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold text-[#181416] hover:text-[#D91464] border border-[#DED5D7] hover:border-[#D91464]/40 bg-white rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#D91464]"
               >
-                Browse Nykaa Luxe
+                Browse Care Library
               </button>
             </div>
           </div>
@@ -72,7 +75,7 @@ export function HeroSection({
             <div className="relative h-full min-h-[300px] sm:min-h-[380px] lg:min-h-[460px] rounded-xl overflow-hidden bg-[#EFE9E9] border border-[#E8E1E2]">
               <img
                 src={HERO_IMAGE}
-                alt="Curated Nykaa luxury serum, velvet matte lipstick, and crystal eau de parfum on travertine stone"
+                alt="Curated clinical skincare serum, moisturizer, and botanical personal care vessels on travertine stone"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -82,17 +85,17 @@ export function HeroSection({
               />
               <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/95">
                 <span className="font-medium tracking-wide">
-                  Nykaa Signature Edit · Luxe · Natural · Clinical
+                  HydraCalm · BarrierRich · SunShield SPF 50 · NightRenew
                 </span>
                 <span className="tabular-nums text-white/85">
-                  {totalProducts.toLocaleString('en-IN')} Formulations Live
+                  {totalProducts.toLocaleString('en-IN')} Formulations Indexed
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Full-Width 4-Column Trust Strip below hero split */}
+        {/* Full-Width 4-Column Knowledge & Catalog Strip */}
         <div className="mt-10 pt-8 border-t border-[#E8E1E2] grid grid-cols-2 lg:grid-cols-4 gap-6">
           {trustMetrics.map((item) => (
             <div key={item.label} className="space-y-1">

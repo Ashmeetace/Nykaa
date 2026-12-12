@@ -1,30 +1,31 @@
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { DEPARTMENTS } from '../data/catalog';
-import { CategoryFilter, CollectionFilter } from '../types/store';
+import { CategoryFilter, CollectionFilter, LibraryTab } from '../types/store';
 
 interface NavbarProps {
   activeCategory: CategoryFilter;
   activeCollection: CollectionFilter;
   onSelectCategory: (cat: CategoryFilter) => void;
   onSelectCollection: (col: CollectionFilter) => void;
+  onOpenLibrary: (tab?: LibraryTab) => void;
   bagCount: number;
   onOpenBag: () => void;
 }
 
 interface NavItem {
   label: string;
-  type: 'category' | 'collection';
-  value: CategoryFilter | CollectionFilter;
+  action: 'category' | 'library';
+  value?: CategoryFilter;
 }
 
 // Strict 5-item single-line Top Bar navigation
 const TOP_NAV_ITEMS: NavItem[] = [
-  { label: 'All', type: 'category', value: 'All' },
-  { label: 'Makeup', type: 'category', value: 'Makeup' },
-  { label: 'Skincare', type: 'category', value: 'Skincare' },
-  { label: 'Haircare', type: 'category', value: 'Haircare' },
-  { label: 'Nykaa Luxe', type: 'collection', value: 'Nykaa Luxe' },
+  { label: 'All Products', action: 'category', value: 'All' },
+  { label: 'Skincare', action: 'category', value: 'Skincare' },
+  { label: 'Sun Protection', action: 'category', value: 'Sun Protection' },
+  { label: 'Haircare', action: 'category', value: 'Haircare' },
+  { label: 'Care Library', action: 'library' },
 ];
 
 export function Navbar({
@@ -32,29 +33,30 @@ export function Navbar({
   activeCollection,
   onSelectCategory,
   onSelectCollection,
+  onOpenLibrary,
   bagCount,
   onOpenBag,
 }: NavbarProps) {
   const [bannerVisible, setBannerVisible] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const scrollToCatalog = () => {
-    const catalogEl = document.getElementById('collection');
-    if (catalogEl) {
-      catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   const handleNavClick = (item: NavItem) => {
-    if (item.type === 'collection') {
-      onSelectCategory('All');
-      onSelectCollection(item.value as CollectionFilter);
-    } else {
-      onSelectCollection('All');
-      onSelectCategory(item.value as CategoryFilter);
-    }
     setMobileMenuOpen(false);
-    scrollToCatalog();
+    if (item.action === 'library') {
+      onOpenLibrary('ingredients');
+      scrollToSection('library');
+      return;
+    }
+    onSelectCollection('All');
+    onSelectCategory(item.value ?? 'All');
+    scrollToSection('collection');
   };
 
   return (
@@ -62,7 +64,7 @@ export function Navbar({
       {bannerVisible && (
         <div className="bg-[#181416] text-white/90 text-xs py-2 px-4 flex items-center justify-center relative">
           <p className="text-center pr-6 truncate">
-            Complimentary express shipping on orders above ₹999 · Code NYKAA10 for 10% off your first bag
+            Complimentary express shipping on orders above ₹999 · Code OREA10 for 10% off your first bag
           </p>
           <button
             type="button"
@@ -88,7 +90,7 @@ export function Navbar({
             }}
             className="font-editorial text-2xl font-bold tracking-tight text-[#181416] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#D91464] rounded"
           >
-            NYKAA
+            ORÉA
           </a>
 
           {/* Zone 2: 5 concise single-line primary navigation links */}
@@ -98,9 +100,9 @@ export function Navbar({
           >
             {TOP_NAV_ITEMS.map((item) => {
               const isActive =
-                item.type === 'collection'
-                  ? activeCollection === item.value
-                  : activeCollection === 'All' && activeCategory === item.value;
+                item.action === 'category' &&
+                activeCollection === 'All' &&
+                activeCategory === item.value;
               return (
                 <button
                   key={item.label}
@@ -153,19 +155,6 @@ export function Navbar({
             aria-label="Mobile departments"
             className="md:hidden border-t border-[#E8E1E2] bg-[#FAF8F7] px-4 py-3 flex flex-wrap gap-2"
           >
-            <button
-              type="button"
-              onClick={() =>
-                handleNavClick({ label: 'Nykaa Luxe', type: 'collection', value: 'Nykaa Luxe' })
-              }
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg min-h-[38px] whitespace-nowrap transition-colors ${
-                activeCollection === 'Nykaa Luxe'
-                  ? 'bg-[#D91464] text-white'
-                  : 'bg-[#F3EFEF] text-[#D91464]'
-              }`}
-            >
-              Nykaa Luxe
-            </button>
             {DEPARTMENTS.map((category) => {
               const isActive = activeCollection === 'All' && activeCategory === category;
               return (
@@ -176,7 +165,7 @@ export function Navbar({
                     onSelectCollection('All');
                     onSelectCategory(category);
                     setMobileMenuOpen(false);
-                    scrollToCatalog();
+                    scrollToSection('collection');
                   }}
                   className={`px-3.5 py-2 text-xs rounded-lg min-h-[38px] whitespace-nowrap transition-colors ${
                     isActive
@@ -188,6 +177,17 @@ export function Navbar({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                onOpenLibrary('ingredients');
+                setMobileMenuOpen(false);
+                scrollToSection('library');
+              }}
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg min-h-[38px] whitespace-nowrap bg-[#F3EFEF] text-[#D91464]"
+            >
+              Care Library
+            </button>
           </nav>
         )}
       </header>

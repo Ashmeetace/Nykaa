@@ -19,21 +19,13 @@ export function ProductCard({
   onQuickAdd,
 }: ProductCardProps) {
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0].id);
-  const [imgIdx, setImgIdx] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
     setSelectedVariantId(product.variants[0].id);
-    setImgIdx(0);
+    setImgFailed(false);
   }, [product.id, product.variants]);
-
-  const imageCandidates =
-    product.images && product.images.length > 0
-      ? product.images
-      : product.image
-        ? [product.image]
-        : [];
-  const currentImgSrc = imgIdx < imageCandidates.length ? imageCandidates[imgIdx] : '';
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
@@ -50,8 +42,6 @@ export function ProductCard({
       ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
       : 0;
 
-  const isPackshot = product.imageFit === 'contain';
-
   return (
     <article className="group flex flex-col bg-white rounded-xl border border-[#E8E1E2] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(24,20,22,0.12)]">
       {/* Product Image Area (uniform 4:3) */}
@@ -66,26 +56,22 @@ export function ProductCard({
           }
         }}
         aria-label={`View details for ${product.name}`}
-        className={`relative aspect-[4/3] w-full overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#D91464] ${
-          isPackshot ? 'bg-white border-b border-[#F3EFEF]' : 'bg-[#F3EFEF]'
-        }`}
+        className="relative aspect-[4/3] w-full overflow-hidden cursor-pointer bg-[#F3EFEF] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#D91464]"
       >
-        {currentImgSrc ? (
+        {!imgFailed && product.image ? (
           <img
-            src={currentImgSrc}
-            alt={`${product.brand} ${product.name}`}
+            src={product.image}
+            alt={`${product.name} — ${product.subCategory}`}
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setImgIdx((prev) => prev + 1)}
-            className={`w-full h-full transition-transform duration-300 group-hover:scale-[1.03] ${
-              isPackshot ? 'object-contain p-4' : 'object-cover'
-            }`}
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#F7F3F3] to-[#ECE5E6]">
             <Sparkles className="w-6 h-6 text-[#D91464] mb-2" aria-hidden="true" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5E5458]">
-              {product.brand}
+              {product.subCategory}
             </span>
             <span className="text-sm font-medium text-[#181416] mt-1 line-clamp-2 max-w-[220px]">
               {product.name}
@@ -113,7 +99,7 @@ export function ProductCard({
           />
         </button>
 
-        {/* Subtle editorial text tag if present (max 1) */}
+        {/* Subtle single text tag on Flagship formulations */}
         {product.stockNote && (
           <span className="absolute bottom-3 left-3 text-[11px] font-semibold tracking-wider uppercase text-white bg-[#181416]/80 backdrop-blur-sm px-2.5 py-1 rounded">
             {product.stockNote}
@@ -124,8 +110,8 @@ export function ProductCard({
       {/* Product Body (identical field order across all cards) */}
       <div className="flex-1 p-5 flex flex-col">
         {/* Quiet 1-line unboxed metadata kicker */}
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5E5458] truncate">
-          {product.brand} · {product.subCategory}
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5E5458] truncate tabular-nums">
+          {product.subCategory} · {product.docId}
         </p>
 
         {/* Product Title */}
@@ -143,59 +129,19 @@ export function ProductCard({
           {product.tagline}
         </p>
 
-        {/* Interactive Shade Swatches or Variant Label */}
-        <div className="mt-3 min-h-[24px] flex items-center justify-between gap-2">
-          {product.variants.some((v) => v.colorHex) ? (
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex items-center gap-1.5 shrink-0">
-                {product.variants.map((variant) => {
-                  const active = variant.id === selectedVariant.id;
-                  return (
-                    <button
-                      key={variant.id}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedVariantId(variant.id);
-                      }}
-                      title={variant.label}
-                      aria-label={`Select shade ${variant.label}`}
-                      aria-pressed={active}
-                      className={`w-4 h-4 rounded-full transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D91464] ${
-                        active ? 'ring-2 ring-[#181416] ring-offset-2 scale-105' : 'hover:scale-105'
-                      }`}
-                      style={{ backgroundColor: variant.colorHex }}
-                    />
-                  );
-                })}
-              </div>
-              <span className="text-xs text-[#5E5458] truncate">{selectedVariant.label}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-xs text-[#5E5458] truncate">
-              <span>{selectedVariant.label}</span>
-              <span aria-hidden="true">·</span>
-              <span>{product.category}</span>
-            </div>
-          )}
-        </div>
+        {/* Quiet unboxed suitability & key actives line */}
+        <p className="mt-3 text-xs text-[#5E5458] truncate">
+          <span className="font-medium text-[#181416]">For:</span> {product.suitableTypes}
+        </p>
 
-        {/* Unboxed Rating row */}
-        <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#5E5458] tabular-nums">
-          {product.rating > 0 ? (
-            <>
-              <Star className="w-3.5 h-3.5 fill-[#181416] text-[#181416]" aria-hidden="true" />
-              <span className="font-semibold text-[#181416]">{product.rating.toFixed(1)}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {product.reviewCount > 0
-                  ? `${product.reviewCount.toLocaleString('en-IN')} reviews`
-                  : 'Verified rating'}
-              </span>
-            </>
-          ) : (
-            <span>New in Catalog · Authentic Batch</span>
-          )}
+        {/* Unboxed Rating & Pack row */}
+        <div className="mt-2 flex items-center gap-1.5 text-xs text-[#5E5458] tabular-nums">
+          <Star className="w-3.5 h-3.5 fill-[#181416] text-[#181416]" aria-hidden="true" />
+          <span className="font-semibold text-[#181416]">{product.rating.toFixed(1)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{product.reviewCount.toLocaleString('en-IN')} reviews</span>
+          <span aria-hidden="true">·</span>
+          <span>{product.volumeOrWeight}</span>
         </div>
 
         {/* Price + Action Row pinned to card baseline */}

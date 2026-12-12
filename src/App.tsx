@@ -1,40 +1,51 @@
 import { ArrowRight, Heart, Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BagDrawer } from './components/BagDrawer';
-import { CraftsmanshipSection } from './components/CraftsmanshipSection';
+import { CareLibrarySection } from './components/CareLibrarySection';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailModal } from './components/ProductDetailModal';
-import { CURATED_COLLECTIONS, DEPARTMENTS, PRODUCTS } from './data/catalog';
+import { CURATED_COLLECTIONS, DEPARTMENTS } from './data/catalog';
 import {
   CartItem,
   CategoryFilter,
   CollectionFilter,
+  IngredientEntry,
+  LibraryTab,
   Product,
   ProductReview,
+  RoutineEntry,
+  SafetyEntry,
   SortOption,
 } from './types/store';
-import { loadNykaaCsvProducts } from './utils/nykaaCsvParser';
+import { loadBeautyKnowledgeBase } from './utils/beautyKbParser';
 
-const STORAGE_CART_KEY = 'nykaa_store_bag_v1';
-const STORAGE_WISHLIST_KEY = 'nykaa_store_wishlist_v1';
+const STORAGE_CART_KEY = 'orea_kb_bag_v2';
+const STORAGE_WISHLIST_KEY = 'orea_kb_wishlist_v2';
 const PAGE_SIZE = 24;
 
 export default function App() {
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [ingredients, setIngredients] = useState<IngredientEntry[]>([]);
+  const [routines, setRoutines] = useState<RoutineEntry[]>([]);
+  const [safetyGuides, setSafetyGuides] = useState<SafetyEntry[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [activeCollection, setActiveCollection] = useState<CollectionFilter>('All');
   const [activeSubCategory, setActiveSubCategory] = useState<string>('All');
-  const [activeBrand, setActiveBrand] = useState<string>('All');
+  const [activeSkinType, setActiveSkinType] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [savedOnly, setSavedOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Care Library state
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>('ingredients');
+  const [librarySearch, setLibrarySearch] = useState('');
 
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
@@ -60,18 +71,21 @@ export default function App() {
     variantId?: string;
   } | null>(null);
 
-  // Load the full Nykaa CSV dataset and merge with the Signature Edit flagship products
+  // Load the complete 500-document Beauty & Personal Care Knowledge Base
   useEffect(() => {
     let active = true;
-    loadNykaaCsvProducts()
-      .then((csvProducts) => {
+    loadBeautyKnowledgeBase()
+      .then((kb) => {
         if (!active) return;
-        setProducts([...PRODUCTS, ...csvProducts]);
+        setProducts(kb.products);
+        setIngredients(kb.ingredients);
+        setRoutines(kb.routines);
+        setSafetyGuides(kb.safetyGuides);
         setCatalogLoading(false);
       })
       .catch(() => {
         if (!active) return;
-        setCatalogError('Unable to load the extended catalog dataset. Showing Signature Edit items.');
+        setCatalogError('Unable to load the beauty knowledge base files. Please refresh to retry.');
         setCatalogLoading(false);
       });
     return () => {
@@ -95,21 +109,14 @@ export default function App() {
     }
   }, [wishlist]);
 
-  // Reset pagination whenever active filters change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeCategory, activeCollection, activeSubCategory, activeBrand, searchQuery, sortBy, savedOnly]);
+  }, [activeCategory, activeCollection, activeSubCategory, activeSkinType, searchQuery, sortBy, savedOnly]);
 
   const bagCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart]
   );
-
-  // Live catalog totals for Hero & filter counts
-  const totalBrands = useMemo(() => {
-    const brands = new Set(products.map((p) => p.brand.toLowerCase()));
-    return brands.size;
-  }, [products]);
 
   const departmentCounts = useMemo(() => {
     const counts: Record<string, number> = { All: products.length };
@@ -129,7 +136,6 @@ export default function App() {
     return counts;
   }, [products]);
 
-  // Scoped base products (after Department + Collection) to populate Sub-Category & Brand pickers
   const scopedBaseProducts = useMemo(() => {
     return products.filter((p) => {
       if (activeCategory !== 'All' && p.category !== activeCategory) return false;
@@ -148,11 +154,13 @@ export default function App() {
       .map(([name, count]) => ({ name, count }));
   }, [scopedBaseProducts]);
 
-  const availableBrands = useMemo(() => {
+  const availableSkinTypes = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of scopedBaseProducts) {
       if (activeSubCategory !== 'All' && p.subCategory !== activeSubCategory) continue;
-      counts.set(p.brand, (counts.get(p.brand) || 0) + 1);
+      for (const tag of p.skinTags) {
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
     }
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -165,15 +173,17 @@ export default function App() {
       if (activeCategory !== 'All' && p.category !== activeCategory) return false;
       if (activeCollection !== 'All' && !p.collections.includes(activeCollection)) return false;
       if (activeSubCategory !== 'All' && p.subCategory !== activeSubCategory) return false;
-      if (activeBrand !== 'All' && p.brand !== activeBrand) return false;
+      if (activeSkinType !== 'All' && !p.skinTags.includes(activeSkinType)) return false;
       if (savedOnly && !wishlist.includes(p.id)) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
+        p.docId.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         p.subCategory.toLowerCase().includes(q) ||
         p.tagline.toLowerCase().includes(q) ||
+        p.suitableTypes.toLowerCase().includes(q) ||
+        (p.texture && p.texture.toLowerCase().includes(q)) ||
         p.collections.some((c) => c.toLowerCase().includes(q)) ||
         p.keyActives.some((a) => a.toLowerCase().includes(q))
       );
@@ -202,7 +212,7 @@ export default function App() {
     activeCategory,
     activeCollection,
     activeSubCategory,
-    activeBrand,
+    activeSkinType,
     searchQuery,
     sortBy,
     savedOnly,
@@ -218,7 +228,7 @@ export default function App() {
     activeCategory !== 'All' ||
     activeCollection !== 'All' ||
     activeSubCategory !== 'All' ||
-    activeBrand !== 'All' ||
+    activeSkinType !== 'All' ||
     searchQuery.trim().length > 0 ||
     savedOnly;
 
@@ -226,7 +236,7 @@ export default function App() {
     setActiveCategory('All');
     setActiveCollection('All');
     setActiveSubCategory('All');
-    setActiveBrand('All');
+    setActiveSkinType('All');
     setSearchQuery('');
     setSavedOnly(false);
     setSortBy('featured');
@@ -235,14 +245,14 @@ export default function App() {
   const handleSelectCategory = (cat: CategoryFilter) => {
     setActiveCategory(cat);
     setActiveSubCategory('All');
-    setActiveBrand('All');
+    setActiveSkinType('All');
     setSavedOnly(false);
   };
 
   const handleSelectCollection = (col: CollectionFilter) => {
     setActiveCollection(col);
     setActiveSubCategory('All');
-    setActiveBrand('All');
+    setActiveSkinType('All');
     setSavedOnly(false);
   };
 
@@ -311,12 +321,10 @@ export default function App() {
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id !== productId) return p;
-        const updatedReviews = [review, ...p.reviews];
-        const newCount = p.reviewCount + 1;
         return {
           ...p,
-          reviews: updatedReviews,
-          reviewCount: newCount,
+          reviews: [review, ...p.reviews],
+          reviewCount: p.reviewCount + 1,
         };
       })
     );
@@ -338,6 +346,22 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleJumpToIngredientLibrary = (ingredientName: string) => {
+    setLibraryTab('ingredients');
+    setLibrarySearch(ingredientName);
+    scrollToSection('library');
+  };
+
+  const handleFindProductsByIngredient = (ingredientName: string) => {
+    setActiveCategory('All');
+    setActiveCollection('All');
+    setActiveSubCategory('All');
+    setActiveSkinType('All');
+    setSavedOnly(false);
+    setSearchQuery(ingredientName);
+    scrollToSection('collection');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F7] text-[#181416]">
       <Navbar
@@ -345,6 +369,9 @@ export default function App() {
         activeCollection={activeCollection}
         onSelectCategory={handleSelectCategory}
         onSelectCollection={handleSelectCollection}
+        onOpenLibrary={(tab) => {
+          if (tab) setLibraryTab(tab);
+        }}
         bagCount={bagCount}
         onOpenBag={() => setBagOpen(true)}
       />
@@ -352,27 +379,27 @@ export default function App() {
       <main className="flex-1">
         <HeroSection
           totalProducts={products.length}
-          totalBrands={totalBrands}
-          totalDepartments={DEPARTMENTS.length - 1}
+          totalIngredients={ingredients.length}
+          totalRoutines={routines.length}
+          totalSafetyGuides={safetyGuides.length}
           onExploreCollection={() => scrollToSection('collection')}
-          onExploreLuxe={() => {
-            setActiveCategory('All');
-            handleSelectCollection('Nykaa Luxe');
-            scrollToSection('collection');
+          onExploreLibrary={() => {
+            setLibraryTab('ingredients');
+            scrollToSection('library');
           }}
         />
 
-        {/* Curated Collections & Complete Multi-Department Catalog */}
+        {/* Curated Edits & Complete Knowledge Base Catalog */}
         <section id="collection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          {/* Curated Collections Showcase */}
+          {/* Curated Edits Showcase */}
           <div className="mb-12">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D91464] mb-1.5">
-                  Curated Collections
+                  Shop by Skin & Hair Goal
                 </p>
                 <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#181416]">
-                  Shop by Edit
+                  Curated Formulations
                 </h2>
               </div>
               {activeCollection !== 'All' && (
@@ -381,7 +408,7 @@ export default function App() {
                   onClick={() => handleSelectCollection('All')}
                   className="text-xs font-semibold text-[#D91464] hover:text-[#181416] transition-colors self-start sm:self-auto"
                 >
-                  View All Collections →
+                  View All Edits →
                 </button>
               )}
             </div>
@@ -394,9 +421,7 @@ export default function App() {
                   <button
                     key={col.id}
                     type="button"
-                    onClick={() =>
-                      handleSelectCollection(isSelected ? 'All' : col.id)
-                    }
+                    onClick={() => handleSelectCollection(isSelected ? 'All' : col.id)}
                     aria-pressed={isSelected}
                     className={`group text-left p-5 rounded-xl border transition-all duration-150 flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[#D91464] ${
                       isSelected
@@ -441,12 +466,12 @@ export default function App() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 pt-8 border-t border-[#E8E1E2]">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5E5458] mb-1.5">
-                {activeCollection === 'All' ? 'Complete Nykaa Catalog' : activeCollection}
+                {activeCollection === 'All' ? 'Complete Catalog' : activeCollection}
                 {activeCategory !== 'All' ? ` · ${activeCategory}` : ''}
                 {activeSubCategory !== 'All' ? ` · ${activeSubCategory}` : ''}
               </p>
               <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#181416]">
-                {activeCategory === 'All' ? 'All Beauty Departments' : activeCategory}
+                {activeCategory === 'All' ? 'All Formulations' : activeCategory}
               </h2>
             </div>
 
@@ -454,14 +479,14 @@ export default function App() {
               {catalogLoading && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-[#D91464]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  Loading full Nykaa catalog…
+                  Loading knowledge base catalog…
                 </span>
               )}
               <span>
                 Showing {displayedProducts.length} of {filteredProducts.length.toLocaleString('en-IN')} matching
                 {filteredProducts.length !== products.length
                   ? ` (${products.length.toLocaleString('en-IN')} total)`
-                  : ' products'}
+                  : ' formulations'}
               </span>
             </div>
           </div>
@@ -472,7 +497,7 @@ export default function App() {
             </div>
           )}
 
-          {/* Department Filter Strip (All 9 Nykaa Departments) */}
+          {/* Department Filter Strip */}
           <div
             role="tablist"
             aria-label="Filter catalog by department"
@@ -500,7 +525,7 @@ export default function App() {
             })}
           </div>
 
-          {/* Search, Sub-Category, Brand, Saved & Sort Controls */}
+          {/* Search, Format, Skin/Hair Type, Saved & Sort Controls */}
           <div className="mt-4 pb-6 border-b border-[#E8E1E2] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Search Input */}
             <div className="relative flex-1 lg:max-w-sm">
@@ -512,7 +537,7 @@ export default function App() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products, shades, brands, actives..."
+                placeholder="Search HydraCalm, retinol, niacinamide, oily..."
                 aria-label="Search beauty catalog"
                 className="w-full h-10 pl-9 pr-8 text-sm bg-white border border-[#E8E1E2] rounded-lg focus:outline-none focus:border-[#D91464]"
               />
@@ -528,19 +553,19 @@ export default function App() {
               )}
             </div>
 
-            {/* Sub-Category, Brand, Saved, Sort */}
+            {/* Sub-Category, Skin/Hair Type, Saved, Sort */}
             <div className="flex flex-wrap items-center gap-2.5">
               <select
                 value={activeSubCategory}
                 onChange={(e) => {
                   setActiveSubCategory(e.target.value);
-                  setActiveBrand('All');
+                  setActiveSkinType('All');
                 }}
-                aria-label="Filter by sub-category"
-                className="h-10 px-3 text-xs font-semibold bg-white border border-[#E8E1E2] rounded-lg text-[#181416] focus:outline-none focus:border-[#D91464] cursor-pointer max-w-[190px]"
+                aria-label="Filter by product category"
+                className="h-10 px-3 text-xs font-semibold bg-white border border-[#E8E1E2] rounded-lg text-[#181416] focus:outline-none focus:border-[#D91464] cursor-pointer max-w-[195px]"
               >
                 <option value="All">
-                  All Categories ({availableSubCategories.length})
+                  All Formats ({availableSubCategories.length})
                 </option>
                 {availableSubCategories.map((sub) => (
                   <option key={sub.name} value={sub.name}>
@@ -550,15 +575,15 @@ export default function App() {
               </select>
 
               <select
-                value={activeBrand}
-                onChange={(e) => setActiveBrand(e.target.value)}
-                aria-label="Filter by brand"
-                className="h-10 px-3 text-xs font-semibold bg-white border border-[#E8E1E2] rounded-lg text-[#181416] focus:outline-none focus:border-[#D91464] cursor-pointer max-w-[190px]"
+                value={activeSkinType}
+                onChange={(e) => setActiveSkinType(e.target.value)}
+                aria-label="Filter by skin or hair type"
+                className="h-10 px-3 text-xs font-semibold bg-white border border-[#E8E1E2] rounded-lg text-[#181416] focus:outline-none focus:border-[#D91464] cursor-pointer max-w-[195px]"
               >
-                <option value="All">All Brands ({availableBrands.length})</option>
-                {availableBrands.map((b) => (
-                  <option key={b.name} value={b.name}>
-                    {b.name} ({b.count})
+                <option value="All">All Skin & Hair Types</option>
+                {availableSkinTypes.map((st) => (
+                  <option key={st.name} value={st.name}>
+                    {st.name} ({st.count})
                   </option>
                 ))}
               </select>
@@ -615,7 +640,11 @@ export default function App() {
           </div>
 
           {/* Product Grid */}
-          {displayedProducts.length > 0 ? (
+          {catalogLoading ? (
+            <div className="mt-10 py-16 text-center text-sm text-[#5E5458]">
+              Loading 300 beauty formulations…
+            </div>
+          ) : displayedProducts.length > 0 ? (
             <>
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
                 {displayedProducts.map((product) => (
@@ -639,14 +668,14 @@ export default function App() {
                 <div className="mt-12 flex flex-col items-center gap-3">
                   <p className="text-xs text-[#5E5458] tabular-nums">
                     Showing {displayedProducts.length} of{' '}
-                    {filteredProducts.length.toLocaleString('en-IN')} products
+                    {filteredProducts.length.toLocaleString('en-IN')} formulations
                   </p>
                   <button
                     type="button"
                     onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
                     className="px-7 py-3 min-h-[44px] text-sm font-semibold bg-[#181416] text-white hover:bg-[#D91464] rounded-lg transition-colors duration-150"
                   >
-                    Load More Products (
+                    Load More Formulations (
                     {Math.min(PAGE_SIZE, filteredProducts.length - visibleCount)} more)
                   </button>
                 </div>
@@ -660,7 +689,7 @@ export default function App() {
               <p className="mt-2 text-sm text-[#5E5458]">
                 {savedOnly
                   ? 'You have not saved any items yet. Tap the heart icon on any product to save it here.'
-                  : 'Try clearing your search query or resetting your department and brand filters.'}
+                  : 'Try clearing your search query or resetting your department and skin type filters.'}
               </p>
               <button
                 type="button"
@@ -673,12 +702,23 @@ export default function App() {
           )}
         </section>
 
-        <CraftsmanshipSection />
+        {/* Interactive Ingredient, Routine & Safety Knowledge Library */}
+        <CareLibrarySection
+          activeTab={libraryTab}
+          searchQuery={librarySearch}
+          onChangeTab={setLibraryTab}
+          onChangeSearch={setLibrarySearch}
+          ingredients={ingredients}
+          routines={routines}
+          safetyGuides={safetyGuides}
+          onFindProductsByIngredient={handleFindProductsByIngredient}
+        />
       </main>
 
       <Footer
         onSelectCategory={handleSelectCategory}
         onSelectCollection={handleSelectCollection}
+        onOpenLibrary={(tab) => setLibraryTab(tab)}
         onOpenBag={() => setBagOpen(true)}
       />
 
@@ -692,6 +732,7 @@ export default function App() {
         onToggleWishlist={handleToggleWishlist}
         onAddToBag={handleAddToBag}
         onAddReview={handleAddReview}
+        onSearchIngredient={handleJumpToIngredientLibrary}
       />
 
       <BagDrawer
